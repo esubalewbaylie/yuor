@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melhiq Hotel | መልህቅ ሆቴል</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #0b1a2b; font-family: sans-serif; color: white; }
+        .gold { color: #d4af37; }
+        .bg-gold { background: #d4af37; }
+        .card { background: #1a304a; border: 1px solid #2d4a6d; border-radius: 15px; overflow: hidden; transition: 0.3s; }
+        .card:hover { transform: scale(1.02); border-color: #d4af37; }
+        .food-img { width: 100%; height: 150px; object-fit: cover; border-bottom: 2px solid #d4af37; }
+    </style>
+</head>
+<body>
+
+<header class="p-4 border-b border-yellow-600 flex justify-between items-center sticky top-0 bg-[#0b1a2b] z-50 shadow-xl">
+    <div>
+        <h1 class="text-xl font-bold gold tracking-tighter">MELHIQ HOTEL</h1>
+        <p class="text-[10px] text-gray-400">Excellence in Every Bite</p>
+    </div>
+    <button onclick="toggleCart()" class="bg-gold text-black px-5 py-2 rounded-full font-extrabold shadow-lg">
+        🛒 <span id="cartCount">0</span>
+    </button>
+</header>
+
+<div class="p-4 max-w-lg mx-auto pb-24">
+    <h2 class="gold text-lg mb-6 font-semibold border-l-4 border-gold pl-3">የምግብ ዝርዝር (Menu)</h2>
+    <div id="items-grid" class="grid grid-cols-1 gap-6">
+        </div>
+</div>
+
+<div id="cart-sidebar" class="fixed right-0 top-0 w-full h-full bg-[#10243a] transform translate-x-full transition-transform duration-300 p-6 z-[60] flex flex-col">
+    <h2 class="gold text-2xl mb-6 font-bold border-b border-gray-700 pb-2">ትዕዛዝዎ</h2>
+    <div id="cart-list" class="flex-1 overflow-y-auto"></div>
+    
+    <div class="mt-4 border-t border-gray-700 pt-4">
+        <label class="block text-gray-400 text-sm mb-1">የጠረጴዛ ቁጥር (Table No):</label>
+        <input type="number" id="table-no" class="w-full p-3 mb-4 text-black rounded-lg font-bold" placeholder="ለምሳሌ፡ 5">
+        
+        <div class="text-xl font-bold mb-6 flex justify-between">
+            <span>ጠቅላላ፡</span>
+            <span class="gold"><span id="total-price">0</span> ETB</span>
+        </div>
+        
+        <button onclick="submitOrder()" id="order-btn" class="w-full bg-gold text-black font-extrabold p-4 rounded-xl shadow-xl active:scale-95 transition">ትዕዛዙን አረጋግጥ</button>
+        <button onclick="toggleCart()" class="w-full mt-4 text-gray-400 font-medium">ተመለስ</button>
+    </div>
+</div>
+
+<script>
+    // ያንተን Web App URL እዚህ ጋር አስገባ
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbxhbNv5GgEatZ1DEMOzR3VycvvB-FM3dE0jROzHYh76t4jzMO_9KdwosVyahkU39z0/exec';
+
+    const menuItems = [
+        { 
+            id: 1, 
+            name: "Special Ful (ስፔሻል ፉል)", 
+            price: 150, 
+            desc: "በእንቁላል፣ በቺዝ እና በወይራ ዘይት የተሰራ ምርጥ ፉል", 
+            img: "https://images.unsplash.com/photo-1541518763669-279f00ed4243?auto=format&fit=crop&w=400&q=80" 
+        },
+        { 
+            id: 2, 
+            name: "Beef Burger (በርገር)", 
+            price: 350, 
+            desc: "ጥራት ካለው የበሬ ስጋ ከአይብ እና ከአትክልት ጋር የተሰራ", 
+            img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80" 
+        },
+        { 
+            id: 3, 
+            name: "Traditional Coffee (ቡና)", 
+            price: 40, 
+            desc: "ጥራት ካለው የሀገር ውስጥ ቡና በባህላዊ መንገድ የተዘጋጀ", 
+            img: "https://images.unsplash.com/photo-1541167760496-162955ed8a9f?auto=format&fit=crop&w=400&q=80" 
+        }
+    ];
+
+    let cart = [];
+
+    function renderMenu() {
+        const grid = document.getElementById('items-grid');
+        grid.innerHTML = menuItems.map(item => `
+            <div class="card shadow-2xl">
+                <img src="${item.img}" alt="${item.name}" class="food-img">
+                <div class="p-4">
+                    <h3 class="font-bold gold text-lg">${item.name}</h3>
+                    <p class="text-xs text-gray-400 mb-4 leading-tight">${item.desc}</p>
+                    <div class="flex justify-between items-center">
+                        <span class="font-black text-lg">${item.price} <small class="text-[10px]">ETB</small></span>
+                        <button onclick="addToCart(${item.id})" class="bg-gold text-black px-5 py-1.5 rounded-lg font-bold hover:scale-105 active:scale-90 transition">+ አክል</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function addToCart(id) {
+        const item = menuItems.find(i => i.id === id);
+        cart.push(item);
+        updateCart();
+    }
+
+    function updateCart() {
+        document.getElementById('cartCount').innerText = cart.length;
+        const list = document.getElementById('cart-list');
+        list.innerHTML = cart.map((item, index) => `
+            <div class="flex justify-between items-center bg-[#1a304a] p-3 rounded-lg mb-2">
+                <div>
+                    <p class="font-bold text-sm">${item.name}</p>
+                    <p class="gold text-xs">${item.price} ETB</p>
+                </div>
+                <button onclick="removeFromCart(${index})" class="text-red-500 font-bold px-2">X</button>
+            </div>
+        `).join('');
+        const total = cart.reduce((sum, item) => sum + item.price, 0);
+        document.getElementById('total-price').innerText = total;
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        updateCart();
+    }
+
+    function toggleCart() {
+        const sidebar = document.getElementById('cart-sidebar');
+        sidebar.classList.toggle('translate-x-full');
+    }
+
+    async function submitOrder() {
+        const table = document.getElementById('table-no').value;
+        if (!table) { alert("እባክዎ የጠረጴዛ ቁጥር ያስገቡ!"); return; }
+        if (cart.length === 0) { alert("ካርቱ ባዶ ነው!"); return; }
+
+        const btn = document.getElementById('order-btn');
+        btn.disabled = true;
+        btn.innerText = "በመላክ ላይ...";
+
+        const orderData = {
+            table: "Table " + table,
+            items: cart.map(i => i.name).join(", "),
+            total: document.getElementById('total-price').innerText,
+            note: "Ordered via Web App",
+            payment: "Cash"
+        };
+
+        try {
+            await fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify(orderData)
+            });
+            alert("ትዕዛዝዎ በተሳካ ሁኔታ ተልኳል!");
+            cart = [];
+            updateCart();
+            toggleCart();
+            document.getElementById('table-no').value = '';
+        } catch (error) {
+            alert("ስህተት ተከስቷል! እባክዎ እንደገና ይሞክሩ።");
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "ትዕዛዙን አረጋግጥ";
+        }
+    }
+
+    renderMenu();
+</script>
+</body>
+</html>
